@@ -1,0 +1,10 @@
+{
+	"id": "formatted-chinese",
+	"name": "Formatted Chinese",
+	"version": "0.1.0",
+	"minAppVersion": "1.5.0",
+	"description": "Format Chinese text via FormattedChinese.com (/v1 API): romanization, translation, and layouts into your note.",
+	"author": "FormattedChinese",
+	"authorUrl": "https://formattedchinese.com",
+	"isDesktopOnly": false
+}
