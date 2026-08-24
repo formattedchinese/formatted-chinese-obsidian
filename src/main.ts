@@ -1,6 +1,7 @@
 import {
 	App,
 	Editor,
+	Modal,
 	Notice,
 	Plugin,
 	PluginSettingTab,
@@ -10,12 +11,62 @@ import {
 import { FcApiError, FcClient } from './api';
 import {
 	DEFAULT_SETTINGS,
+	FALLBACK_OPTIONS,
+	FallbackMode,
 	FcPluginSettings,
 	LAYOUT_OPTIONS,
 	MODE_OPTIONS,
 	ROMAN_OPTIONS,
 	TARGET_OPTIONS,
 } from './settings';
+
+/**
+ * Confirms before any text is forwarded to Google Translate. Mirrors the website, which
+ * offers the fallback and waits rather than sending automatically. Dismissing the modal
+ * counts as declining, so text never leaves on an accidental Escape.
+ */
+class GoogleFallbackModal extends Modal {
+	private answered = false;
+
+	constructor(
+		app: App,
+		private readonly respond: (useFallback: boolean) => void,
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		const { contentEl } = this;
+		contentEl.createEl('h3', { text: 'Translation failed' });
+		contentEl.createEl('p', {
+			text: 'FormattedChinese.com could not translate this text. It can be retried with Google Translate instead.',
+		});
+		contentEl.createEl('p', {
+			text: 'That sends the text you selected to Google. Nothing else in your vault is sent.',
+		});
+
+		const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
+		buttons
+			.createEl('button', { text: 'Cancel' })
+			.addEventListener('click', () => this.answer(false));
+		buttons
+			.createEl('button', { text: 'Send to Google Translate', cls: 'mod-cta' })
+			.addEventListener('click', () => this.answer(true));
+	}
+
+	private answer(useFallback: boolean): void {
+		this.answered = true;
+		this.respond(useFallback);
+		this.close();
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+		if (!this.answered) {
+			this.respond(false);
+		}
+	}
+}
 
 export default class FormattedChinesePlugin extends Plugin {
 	settings: FcPluginSettings = DEFAULT_SETTINGS;
@@ -43,7 +94,18 @@ export default class FormattedChinesePlugin extends Plugin {
 	}
 
 	async loadSettings() {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const stored = (await this.loadData()) ?? {};
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, stored);
+
+		// Migrate the old boolean. Only `false` was ever a deliberate choice — it had to be
+		// switched off — so it maps to 'never'. `true` was the shipped default, so it maps
+		// to 'ask' rather than silently keeping automatic sends to Google.
+		const legacy = (stored as { useFallbackOnFail?: boolean }).useFallbackOnFail;
+		if (typeof legacy === 'boolean' && !('fallbackMode' in stored)) {
+			this.settings.fallbackMode = legacy ? 'ask' : 'never';
+			delete (this.settings as unknown as Record<string, unknown>).useFallbackOnFail;
+			await this.saveSettings();
+		}
 	}
 
 	async saveSettings() {
@@ -76,10 +138,21 @@ export default class FormattedChinesePlugin extends Plugin {
 		});
 	}
 
+	private confirmGoogleFallback(progress: Notice): Promise<boolean> {
+		// Hide the progress notice while asking, so the modal is not competing with a
+		// "working…" message that is no longer true.
+		progress.hide();
+		return new Promise((resolve) => {
+			new GoogleFallbackModal(this.app, resolve).open();
+		});
+	}
+
 	private async runFormat(text: string, apply: (plain: string) => void) {
 		const notice = new Notice('Formatted Chinese: working…', 0);
 		try {
-			const plain = await this.client().formatText(text);
+			const plain = await this.client().formatText(text, {
+				confirmGoogleFallback: () => this.confirmGoogleFallback(notice),
+			});
 			apply(plain);
 			new Notice('Formatted Chinese: done.');
 		} catch (err) {
@@ -231,15 +304,19 @@ class FcSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName('Use Google fallback')
-			.setDesc('If local translation fails, retry once via the API fallback path')
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.useFallbackOnFail)
-					.onChange(async (value) => {
-						this.plugin.settings.useFallbackOnFail = value;
-						await this.plugin.saveSettings();
-					}),
-			);
+			.setName('Google Translate fallback')
+			.setDesc(
+				'If a translation fails, it can be retried with Google Translate, which sends that text to Google. Asking each time matches the website.',
+			)
+			.addDropdown((drop) => {
+				for (const opt of FALLBACK_OPTIONS) {
+					drop.addOption(opt.value, opt.label);
+				}
+				drop.setValue(this.plugin.settings.fallbackMode);
+				drop.onChange(async (value) => {
+					this.plugin.settings.fallbackMode = value as FallbackMode;
+					await this.plugin.saveSettings();
+				});
+			});
 	}
 }

@@ -1,3 +1,15 @@
+/**
+ * What to do when a translation fails and Google Translate could be used instead.
+ * 'ask' mirrors the website, which never forwards text to Google without confirmation.
+ */
+export type FallbackMode = 'ask' | 'always' | 'never';
+
+export const FALLBACK_OPTIONS: { value: FallbackMode; label: string }[] = [
+	{ value: 'ask', label: 'Ask each time' },
+	{ value: 'always', label: 'Always use Google Translate' },
+	{ value: 'never', label: 'Never use Google Translate' },
+];
+
 export interface FcPluginSettings {
 	apiBase: string;
 	apiKey: string;
@@ -9,7 +21,7 @@ export interface FcPluginSettings {
 	flipOrder: boolean;
 	alignRoman: boolean;
 	showCompounds: boolean;
-	useFallbackOnFail: boolean;
+	fallbackMode: FallbackMode;
 	pollIntervalMs: number;
 	pollTimeoutMs: number;
 }
@@ -25,7 +37,7 @@ export const DEFAULT_SETTINGS: FcPluginSettings = {
 	flipOrder: false,
 	alignRoman: true,
 	showCompounds: false,
-	useFallbackOnFail: true,
+	fallbackMode: 'ask',
 	pollIntervalMs: 1000,
 	pollTimeoutMs: 300000,
 };

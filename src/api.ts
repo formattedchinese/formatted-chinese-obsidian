@@ -35,6 +35,11 @@ interface ErrorBody {
 	error?: { code?: string; message?: string };
 }
 
+export interface FormatOptions {
+	/** Asked before any text is forwarded to Google Translate. Resolve false to decline. */
+	confirmGoogleFallback?: () => Promise<boolean>;
+}
+
 function sleep(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -157,7 +162,7 @@ export class FcClient {
 	 * Create a preview job, poll, optionally continue with Google fallback.
 	 * Returns plain formatted text.
 	 */
-	async formatText(text: string): Promise<string> {
+	async formatText(text: string, opts?: FormatOptions): Promise<string> {
 		const trimmed = text.trim();
 		if (!trimmed) {
 			throw new FcApiError('Select some text first.', 0);
@@ -166,14 +171,23 @@ export class FcClient {
 		let job = await this.createPreviewJob(trimmed);
 		job = await this.pollUntilDone(job.id);
 
-		if (
-			job.status === 'completed' &&
-			job.fallback_available &&
-			!job.result &&
-			this.settings.useFallbackOnFail
-		) {
-			job = await this.continueFallback(job.id);
-			job = await this.pollUntilDone(job.id);
+		let declinedFallback = false;
+		if (job.status === 'completed' && job.fallback_available && !job.result) {
+			// Forwarding to Google means the text leaves FormattedChinese.com, so in 'ask'
+			// mode we never do it without confirmation — the same contract as the website.
+			const mode = this.settings.fallbackMode;
+			let useFallback = mode === 'always';
+			if (mode === 'ask') {
+				useFallback = opts?.confirmGoogleFallback
+					? await opts.confirmGoogleFallback()
+					: false;
+			}
+			if (useFallback) {
+				job = await this.continueFallback(job.id);
+				job = await this.pollUntilDone(job.id);
+			} else {
+				declinedFallback = true;
+			}
 		}
 
 		if (job.status === 'failed') {
@@ -182,9 +196,16 @@ export class FcClient {
 
 		const plain = job.result?.plain;
 		if (!plain) {
+			if (declinedFallback) {
+				throw new FcApiError(
+					'Translation failed and Google Translate was not used.',
+					0,
+					'fallback_declined',
+				);
+			}
 			if (job.fallback_available) {
 				throw new FcApiError(
-					'Local translation failed. Enable “Use Google fallback” in settings, or retry.',
+					'Translation failed. Set “Google Translate fallback” to “Ask each time” in settings to be offered a retry.',
 					0,
 					'fallback_available',
 				);
