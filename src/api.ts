@@ -41,7 +41,9 @@ export interface FormatOptions {
 }
 
 function sleep(ms: number): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, ms));
+	// window.setTimeout, not the bare global: the bare one is not reliable in Obsidian
+	// popout windows.
+	return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
 export class FcClient {

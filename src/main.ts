@@ -20,6 +20,9 @@ import {
 	TARGET_OPTIONS,
 } from './settings';
 
+/** Settings as they come back from disk: partial, and possibly from an older version. */
+type StoredSettings = Partial<FcPluginSettings> & { useFallbackOnFail?: boolean };
+
 /**
  * Confirms before any text is forwarded to Google Translate. Mirrors the website, which
  * offers the fallback and waits rather than sending automatically. Dismissing the modal
@@ -37,7 +40,10 @@ class GoogleFallbackModal extends Modal {
 
 	onOpen(): void {
 		const { contentEl } = this;
-		contentEl.createEl('h3', { text: 'Translation failed' });
+		// titleEl rather than a heading element in contentEl: the review flags
+		// hand-rolled headings, and titleEl has been on Modal since well before our
+		// minAppVersion, unlike the newer setTitle() helper.
+		this.titleEl.setText('Translation failed');
 		contentEl.createEl('p', {
 			text: 'FormattedChinese.com could not translate this text. It can be retried with Google Translate instead.',
 		});
@@ -94,13 +100,15 @@ export default class FormattedChinesePlugin extends Plugin {
 	}
 
 	async loadSettings() {
-		const stored = (await this.loadData()) ?? {};
+		// loadData() is typed any; narrow it here so the merge below is not an unsafe
+		// assignment. StoredSettings also carries the legacy key we migrate from.
+		const stored: StoredSettings = ((await this.loadData()) ?? {}) as StoredSettings;
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, stored);
 
 		// Migrate the old boolean. Only `false` was ever a deliberate choice — it had to be
 		// switched off — so it maps to 'never'. `true` was the shipped default, so it maps
 		// to 'ask' rather than silently keeping automatic sends to Google.
-		const legacy = (stored as { useFallbackOnFail?: boolean }).useFallbackOnFail;
+		const legacy = stored.useFallbackOnFail;
 		if (typeof legacy === 'boolean' && !('fallbackMode' in stored)) {
 			this.settings.fallbackMode = legacy ? 'ask' : 'never';
 			delete (this.settings as unknown as Record<string, unknown>).useFallbackOnFail;
@@ -182,10 +190,12 @@ class FcSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 
-		containerEl.createEl('h2', { text: 'Formatted Chinese' });
-		containerEl.createEl('p', {
-			text: 'Create a free account at formattedchinese.com, make an API key on /account (trial: limited jobs/day), then paste it below.',
-		});
+		new Setting(containerEl)
+			.setName('Formatted Chinese')
+			.setDesc(
+				'Create a free account at formattedchinese.com, make an API key on /account (trial: limited jobs/day), then paste it below.',
+			)
+			.setHeading();
 
 		new Setting(containerEl)
 			.setName('API base URL')

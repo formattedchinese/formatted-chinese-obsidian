@@ -1,6 +1,6 @@
 {
 	"name": "formatted-chinese-obsidian",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Obsidian plugin for FormattedChinese.com",
 	"main": "main.js",
 	"scripts": {
@@ -11,7 +11,6 @@
 	"license": "MIT",
 	"devDependencies": {
 		"@types/node": "^20.11.0",
-		"builtin-modules": "^3.3.0",
 		"esbuild": "^0.25.0",
 		"obsidian": "^1.7.2",
 		"tslib": "^2.6.2",
