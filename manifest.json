@@ -1,7 +1,7 @@
 {
 	"id": "formatted-chinese",
 	"name": "Formatted Chinese",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"minAppVersion": "1.5.0",
 	"description": "Romanize and translate Chinese text in your notes: Jyutping, Yale, or pinyin with a formatted bilingual layout. Supports Cantonese and Mandarin via FormattedChinese.com.",
 	"author": "FormattedChinese",

@@ -190,8 +190,10 @@ class FcSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 
+		// Headings name the section, not the plugin — the tab is already titled
+		// "Formatted Chinese", so repeating it here is redundant.
 		new Setting(containerEl)
-			.setName('Formatted Chinese')
+			.setName('Account')
 			.setDesc(
 				'Create a free account at formattedchinese.com, make an API key on /account (trial: limited jobs/day), then paste it below.',
 			)
@@ -223,6 +225,8 @@ class FcSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 					});
 			});
+
+		new Setting(containerEl).setName('Formatting').setHeading();
 
 		new Setting(containerEl)
 			.setName('Target language')
@@ -312,6 +316,8 @@ class FcSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				}),
 			);
+
+		new Setting(containerEl).setName('Privacy').setHeading();
 
 		new Setting(containerEl)
 			.setName('Google Translate fallback')
