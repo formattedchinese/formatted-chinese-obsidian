@@ -47,21 +47,44 @@ function sleep(ms: number): Promise<void> {
 }
 
 export class FcClient {
-	constructor(private settings: FcPluginSettings) {}
+	/**
+	 * Job id -> access token, for calls made without an API key.
+	 *
+	 * Anonymous jobs are owned by whoever holds the signed token the server returns at
+	 * creation, not by a key. Without this the plugin could create a job and then be
+	 * refused when polling for its own result.
+	 */
+	private readonly jobTokens = new Map<string, string>();
+
+	constructor(
+		private settings: FcPluginSettings,
+		private readonly version = '0.0.0',
+	) {}
 
 	private baseUrl(): string {
 		return this.settings.apiBase.replace(/\/+$/, '');
 	}
 
 	private headers(extra?: Record<string, string>): Record<string, string> {
+		// No key is a valid state: the server serves an unauthenticated caller the same
+		// daily allowance a website visitor gets. A key raises that allowance and ties
+		// usage to an account. Requiring one up front cost this plugin every one of its
+		// first twenty installs.
 		const key = this.settings.apiKey.trim();
-		if (!key) {
-			throw new FcApiError('API key is not set. Open Settings → Formatted Chinese.', 0);
-		}
-		return {
-			Authorization: `Bearer ${key}`,
+		const headers: Record<string, string> = {
+			'X-FC-Client': `obsidian/${this.version}`,
 			...extra,
 		};
+		if (key) {
+			headers.Authorization = `Bearer ${key}`;
+		}
+		return headers;
+	}
+
+	/** The token proving ownership of an anonymous job, if we have one. */
+	private tokenHeader(jobId: string): Record<string, string> {
+		const token = this.jobTokens.get(jobId);
+		return token && !this.settings.apiKey.trim() ? { 'X-Job-Token': token } : {};
 	}
 
 	private errorFromBody(status: number, body: unknown): FcApiError {
@@ -108,7 +131,7 @@ export class FcClient {
 		if (idempotencyKey) {
 			headers['Idempotency-Key'] = idempotencyKey.slice(0, 128);
 		}
-		return (await this.requestJson('POST', '/v1/jobs', {
+		const created = (await this.requestJson('POST', '/v1/jobs', {
 			headers,
 			body: JSON.stringify({
 				input: { text },
@@ -127,12 +150,17 @@ export class FcClient {
 				output: 'preview',
 			}),
 		})) as JobResponse;
+		if (created.id && created.access_token) {
+			this.jobTokens.set(created.id, created.access_token);
+		}
+		return created;
 	}
 
 	async getJob(jobId: string): Promise<JobResponse> {
 		return (await this.requestJson(
 			'GET',
 			`/v1/jobs/${encodeURIComponent(jobId)}`,
+			{ headers: this.tokenHeader(jobId) },
 		)) as JobResponse;
 	}
 
@@ -141,7 +169,7 @@ export class FcClient {
 			'POST',
 			`/v1/jobs/${encodeURIComponent(jobId)}/continue`,
 			{
-				headers: { 'Content-Type': 'application/json' },
+				headers: { 'Content-Type': 'application/json', ...this.tokenHeader(jobId) },
 				body: JSON.stringify({ use_fallback: true }),
 			},
 		)) as JobResponse;

@@ -121,7 +121,7 @@ export default class FormattedChinesePlugin extends Plugin {
 	}
 
 	private client(): FcClient {
-		return new FcClient(this.settings);
+		return new FcClient(this.settings, this.manifest.version);
 	}
 
 	private async formatSelection(editor: Editor) {
@@ -213,8 +213,12 @@ class FcSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName('API key')
-			.setDesc('Bearer key from /account (fc_live_…)')
+			.setName('API key (optional)')
+			.setDesc(
+				'Leave empty to use the free daily allowance, the same one the website ' +
+					'gives. Add a key from your account at formattedchinese.com/account ' +
+					'for a higher limit.',
+			)
 			.addText((text) => {
 				text.inputEl.type = 'password';
 				text

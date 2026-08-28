@@ -21,8 +21,10 @@ that handle Jyutping don't translate or lay anything out. Mandarin is supported 
 This plugin is a client for a hosted service. It does not romanize or translate anything
 locally.
 
-- **An account is required.** Formatting needs an API key from
-  [formattedchinese.com/account](https://formattedchinese.com/account). Sign-up is free.
+- **No account needed to start.** Install, enable, and it works — you get the same free
+  daily allowance the website gives an anonymous visitor. An API key from
+  [formattedchinese.com/account](https://formattedchinese.com/account) raises that limit;
+  sign-up is free and optional.
 - **Your text is sent over the network.** When you run a command, the selected text — or the
   entire note — is sent to [formattedchinese.com](https://formattedchinese.com) to be
   translated and romanized, and the result is sent back. Nothing is sent until you run a
@@ -32,8 +34,9 @@ locally.
   through Google Translate — which means sending that text to Google. By default the
   plugin asks before doing so, the same as the website, and dismissing the prompt declines.
   You can set **Google Translate fallback** to always or never in settings.
-- **Free tier limits apply.** Trial accounts get one API key and a limited number of jobs
-  per day. Higher limits require a paid account.
+- **Daily limits apply.** Without a key, the allowance is counted against your network
+  address and shared with the website, so one person has one allowance across both. A free
+  account raises it; higher limits again require a paid account.
 - Text is processed to produce your result and is not stored for any other purpose. See the
   [privacy policy](https://formattedchinese.com/privacy) and
   [terms](https://formattedchinese.com/terms).
@@ -41,10 +44,12 @@ locally.
 ## Setup
 
 1. Install and enable the plugin.
-2. Create a free account at [formattedchinese.com](https://formattedchinese.com/signup) and
-   generate an API key from your account page.
-3. Open **Settings → Formatted Chinese** and paste the key.
-4. Pick your default target language, romanization, and layout.
+2. Select some Chinese text and run **Format selection**. That is the whole setup.
+3. Optional: pick your default target language, romanization, and layout in
+   **Settings → Formatted Chinese**.
+4. Optional: if you hit the daily limit, create a free account at
+   [formattedchinese.com](https://formattedchinese.com/signup), generate an API key, and
+   paste it into the same settings page.
 
 ## Usage
 
@@ -57,21 +62,15 @@ Open the command palette and run:
 
 Defaults come from settings, so day to day it's select, run, done.
 
-## Installing before it's in the community directory
+## Install
 
-Until the plugin is listed, install it manually or with
-[BRAT](https://github.com/TfTHacker/obsidian42-brat) pointed at
-`formattedchinese/formatted-chinese-obsidian`.
+Search **Formatted Chinese** in Obsidian under Settings → Community plugins → Browse, or
+open the [directory listing](https://community.obsidian.md/plugins/formatted-chinese).
 
-Manual install — copy `main.js` and `manifest.json` from the
-[latest release](https://github.com/formattedchinese/formatted-chinese-obsidian/releases)
-into:
-
-```text
-<vault>/.obsidian/plugins/formatted-chinese/
-```
-
-Then enable **Formatted Chinese** under Settings → Community plugins.
+For a pre-release build, use [BRAT](https://github.com/TfTHacker/obsidian42-brat) pointed
+at `formattedchinese/formatted-chinese-obsidian`, or copy `main.js` and `manifest.json`
+from the [latest release](https://github.com/formattedchinese/formatted-chinese-obsidian/releases)
+into `<vault>/.obsidian/plugins/formatted-chinese/`.
 
 ## Building from source
 
