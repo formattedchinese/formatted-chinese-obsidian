@@ -195,7 +195,7 @@ class FcSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Account')
 			.setDesc(
-				'Create a free account at formattedchinese.com, make an API key on /account (trial: limited jobs/day), then paste it below.',
+				'No account needed — works on the free daily allowance. A free API key from formattedchinese.com/account raises the limit.',
 			)
 			.setHeading();
 

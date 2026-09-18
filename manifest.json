@@ -3,7 +3,7 @@
 	"name": "Formatted Chinese",
 	"version": "0.2.0",
 	"minAppVersion": "1.5.0",
-	"description": "Romanize and translate Chinese text in your notes: Jyutping, Yale, or pinyin with a formatted bilingual layout. Supports Cantonese and Mandarin via FormattedChinese.com.",
+	"description": "Cantonese-first Jyutping, Yale, or pinyin study layouts with translation. Works without an API key; optional free key raises limits. Text is sent to FormattedChinese.com.",
 	"author": "FormattedChinese",
 	"authorUrl": "https://formattedchinese.com",
 	"fundingUrl": "https://ko-fi.com/formattedchinese",
