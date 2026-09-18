@@ -1,13 +1,17 @@
 {
 	"name": "formatted-chinese-obsidian",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Obsidian plugin for FormattedChinese.com",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production"
 	},
-	"keywords": ["obsidian", "chinese", "translation"],
+	"keywords": [
+		"obsidian",
+		"chinese",
+		"translation"
+	],
 	"license": "MIT",
 	"devDependencies": {
 		"@types/node": "^20.11.0",

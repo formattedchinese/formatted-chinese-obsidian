@@ -1,7 +1,7 @@
 {
 	"id": "formatted-chinese",
 	"name": "Formatted Chinese",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"minAppVersion": "1.5.0",
 	"description": "Cantonese-first Jyutping, Yale, or pinyin study layouts with translation. Works without an API key; optional free key raises limits. Text is sent to FormattedChinese.com.",
 	"author": "FormattedChinese",
